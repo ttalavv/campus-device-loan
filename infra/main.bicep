@@ -14,10 +14,6 @@ param environmentName string
 @description('Region for compute, data and monitoring')
 param location string = resourceGroup().location
 
-@description('Static Web Apps is only offered in some regions')
-@allowed(['westeurope', 'eastus2', 'centralus', 'westus2', 'eastasia'])
-param staticWebAppLocation string = 'westeurope'
-
 @description('Short prefix used in resource names')
 @maxLength(8)
 param prefix string = 'cdl'
@@ -146,17 +142,26 @@ resource loansDbContainers 'Microsoft.DocumentDB/databaseAccounts/sqlDatabases/c
   }
 ]
 
-// ----------------------------------------------------------------------------- Frontend (Static Web App, TLS by default)
-resource web 'Microsoft.Web/staticSites@2023-12-01' = {
-  name: 'swa-${baseName}-${suffix}'
-  location: staticWebAppLocation
-  tags: tags
-  sku: { name: 'Free', tier: 'Free' }
-  properties: {}
+// ----------------------------------------------------------------------------- Frontend (Storage static website, HTTPS)
+// Azure Static Web Apps is not offered in the regions this subscription allows,
+// so the SPA is hosted as a static website on its own storage account.
+// (The static-website feature itself is switched on by infra/deploy.sh - it is a data-plane setting.)
+resource webStorage 'Microsoft.Storage/storageAccounts@2023-05-01' = {
+  name: take(toLower('stweb${prefix}${environmentName}${suffix}'), 24)
+  location: location
+  tags: union(tags, { service: 'frontend' })
+  sku: { name: 'Standard_LRS' }
+  kind: 'StorageV2'
+  properties: {
+    minimumTlsVersion: 'TLS1_2'
+    supportsHttpsTrafficOnly: true
+    allowBlobPublicAccess: false
+  }
 }
 
+var frontendUrl = replace(webStorage.properties.primaryEndpoints.web, '.net/', '.net')
 var allowedOrigins = [
-  'https://${web.properties.defaultHostname}'
+  frontendUrl
   'http://localhost:5173'
 ]
 
@@ -372,8 +377,8 @@ output catalogueAppName string = catalogueApp.name
 output loansAppName string = loansApp.name
 output catalogueUrl string = 'https://${catalogueApp.properties.defaultHostName}'
 output loansUrl string = 'https://${loansApp.properties.defaultHostName}'
-output frontendUrl string = 'https://${web.properties.defaultHostname}'
-output staticWebAppName string = web.name
+output frontendUrl string = frontendUrl
+output webStorageAccountName string = webStorage.name
 output cosmosEndpoint string = cosmos.properties.documentEndpoint
 output cosmosAccountName string = cosmos.name
 output appInsightsName string = appInsights.name
