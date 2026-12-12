@@ -1,0 +1,20 @@
+{
+  "name": "@cdl/loans-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Loans service - reservations, collection/return, waitlist and notifications",
+  "main": "dist/index.js",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "build": "node ../../scripts/build-function.mjs .",
+    "start": "npm run build && func start"
+  },
+  "dependencies": {
+    "@azure/cosmos": "^4.2.0",
+    "@azure/functions": "^4.6.0",
+    "@azure/identity": "^4.5.0",
+    "@azure/storage-queue": "^12.25.0",
+    "@cdl/shared": "1.0.0",
+    "zod": "^3.23.8"
+  }
+}

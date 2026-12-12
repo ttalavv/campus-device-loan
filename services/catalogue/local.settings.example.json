@@ -1,0 +1,18 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "APP_ENV": "local",
+    "COSMOS_ENDPOINT": "https://<your-cosmos-account>.documents.azure.com:443/",
+    "COSMOS_KEY": "<only for local dev - in Azure the managed identity is used>",
+    "COSMOS_DATABASE": "catalogue",
+    "COSMOS_DEVICES_CONTAINER": "devices",
+    "AUTH0_DOMAIN": "<your-tenant>.eu.auth0.com",
+    "AUTH0_AUDIENCE": "https://cdl-api"
+  },
+  "Host": {
+    "CORS": "http://localhost:5173",
+    "CORSCredentials": false
+  }
+}

@@ -1,0 +1,11 @@
+node_modules/
+dist/
+reports/
+coverage/
+*.log
+.env
+.env.local
+local.settings.json
+.azure/
+*.zip
+deploy/

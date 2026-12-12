@@ -1,0 +1,74 @@
+# Reusable deployment workflow - the same steps for every environment.
+# The `environment:` binding gives each run that environment's vars/secrets and
+# applies its protection rules (required reviewers => gated staging/production).
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      environment:
+        required: true
+        type: string
+
+jobs:
+  deploy:
+    name: Deploy to ${{ inputs.environment }}
+    runs-on: ubuntu-latest
+    environment:
+      name: ${{ inputs.environment }}
+      url: ${{ vars.FRONTEND_URL }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Download function packages
+        uses: actions/download-artifact@v4
+        with:
+          name: functions
+          path: services
+
+      - name: Deploy Catalogue service
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.CATALOGUE_APP_NAME }}
+          package: services/catalogue/deploy
+          publish-profile: ${{ secrets.CATALOGUE_PUBLISH_PROFILE }}
+
+      - name: Deploy Loans service
+        uses: Azure/functions-action@v1
+        with:
+          app-name: ${{ vars.LOANS_APP_NAME }}
+          package: services/loans/deploy
+          publish-profile: ${{ secrets.LOANS_PUBLISH_PROFILE }}
+
+      - name: Build frontend for ${{ inputs.environment }}
+        run: |
+          npm ci
+          npm run build -w frontend
+        env:
+          VITE_AUTH0_DOMAIN: ${{ vars.AUTH0_DOMAIN }}
+          VITE_AUTH0_CLIENT_ID: ${{ vars.AUTH0_SPA_CLIENT_ID }}
+          VITE_AUTH0_AUDIENCE: ${{ vars.AUTH0_AUDIENCE }}
+          VITE_CATALOGUE_URL: ${{ vars.CATALOGUE_URL }}
+          VITE_LOANS_URL: ${{ vars.LOANS_URL }}
+          VITE_APP_ENV: ${{ inputs.environment }}
+
+      - name: Deploy frontend (Static Web App)
+        uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.SWA_DEPLOYMENT_TOKEN }}
+          action: upload
+          app_location: frontend/dist
+          skip_app_build: true
+          skip_api_build: true
+
+      - name: Smoke tests against ${{ inputs.environment }}
+        run: node scripts/smoke-test.mjs
+        env:
+          CATALOGUE_URL: ${{ vars.CATALOGUE_URL }}
+          LOANS_URL: ${{ vars.LOANS_URL }}
+          EXPECTED_VERSION: ${{ github.sha }}

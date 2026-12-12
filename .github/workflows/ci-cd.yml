@@ -1,0 +1,105 @@
+# =============================================================================
+# CI/CD pipeline - Campus Device Loan System
+#
+#   push / PR  -> Build + typecheck + automated tests (unit, integration, concurrency)
+#   push main  -> automatic deploy to TEST  -> smoke tests
+#              -> GATED deploy to STAGING   (GitHub environment with required reviewer)
+#              -> GATED deploy to PRODUCTION (GitHub environment with required reviewer)
+#
+# Configuration per environment lives in GitHub Environments (vars + secrets).
+# =============================================================================
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: cicd-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  checks: write
+
+jobs:
+  build-and-test:
+    name: Build & test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck (all workspaces + tests)
+        run: |
+          npm run typecheck
+          npx tsc -p tsconfig.json
+
+      - name: Automated tests with coverage (unit + integration + concurrency)
+        run: npm run test:ci
+
+      - name: Publish test summary
+        if: always()
+        run: |
+          echo "## Test results" >> $GITHUB_STEP_SUMMARY
+          node -e "
+            const fs=require('fs');const x=fs.readFileSync('reports/junit.xml','utf8');
+            const m=x.match(/<testsuites[^>]*tests=\"(\d+)\"[^>]*failures=\"(\d+)\"[^>]*errors=\"(\d+)\"/);
+            console.log(m?'| Tests | Failures | Errors |\n|---|---|---|\n| '+m[1]+' | '+m[2]+' | '+m[3]+' |':'see artifact');
+          " >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports
+          path: reports/
+
+      - name: Build function apps (bundled)
+        run: |
+          npm run build -w services/catalogue
+          npm run build -w services/loans
+
+      - name: Upload function packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: functions
+          path: |
+            services/catalogue/deploy/
+            services/loans/deploy/
+          include-hidden-files: true
+
+  deploy-test:
+    name: Deploy → Test
+    needs: build-and-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: test
+    secrets: inherit
+
+  deploy-staging:
+    name: Deploy → Staging (gated)
+    needs: deploy-test
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: staging
+    secrets: inherit
+
+  deploy-production:
+    name: Deploy → Production (gated)
+    needs: deploy-staging
+    uses: ./.github/workflows/deploy.yml
+    with:
+      environment: production
+    secrets: inherit

@@ -1,0 +1,21 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "node",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "APP_ENV": "local",
+    "COSMOS_ENDPOINT": "https://<your-cosmos-account>.documents.azure.com:443/",
+    "COSMOS_KEY": "<only for local dev - in Azure the managed identity is used>",
+    "COSMOS_DATABASE": "loans",
+    "CATALOGUE_BASE_URL": "http://localhost:7071",
+    "AUTH0_DOMAIN": "<your-tenant>.eu.auth0.com",
+    "AUTH0_AUDIENCE": "https://cdl-api",
+    "AUTH0_M2M_CLIENT_ID": "<loans-service M2M client id>",
+    "AUTH0_M2M_CLIENT_SECRET": "<loans-service M2M client secret>"
+  },
+  "Host": {
+    "LocalHttpPort": 7072,
+    "CORS": "http://localhost:5173",
+    "CORSCredentials": false
+  }
+}

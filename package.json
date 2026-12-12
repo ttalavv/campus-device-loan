@@ -1,0 +1,35 @@
+{
+  "name": "campus-device-loan",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Campus Device Loan System - Cloud Native DevOps ICA (CIS3039-N)",
+  "workspaces": [
+    "packages/shared",
+    "services/catalogue",
+    "services/loans",
+    "frontend"
+  ],
+  "scripts": {
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run",
+    "test:ci": "vitest run --coverage --reporter=default --reporter=junit --outputFile.junit=reports/junit.xml",
+    "build": "npm run build --workspaces --if-present",
+    "seed": "tsx scripts/seed.ts",
+    "loadtest": "node loadtest/load-test.mjs",
+    "smoke": "node scripts/smoke-test.mjs"
+  },
+  "devDependencies": {
+    "@azure/cosmos": "^4.10.3",
+    "@azure/identity": "^4.14.1",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^2.1.8",
+    "autocannon": "^9.0.0",
+    "esbuild": "^0.24.0",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.8"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
