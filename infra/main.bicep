@@ -88,7 +88,7 @@ var storageConnection = 'DefaultEndpointsProtocol=https;AccountName=${storage.na
 
 // ----------------------------------------------------------------------------- Cosmos DB (serverless, NoSQL API)
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
-  name: 'cosmos-${baseName}-${suffix}'
+  name: 'cosmosdb-${baseName}-${suffix}'
   location: cosmosLocation
   tags: tags
   kind: 'GlobalDocumentDB'
