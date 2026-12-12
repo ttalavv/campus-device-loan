@@ -14,6 +14,9 @@ param environmentName string
 @description('Region for compute, data and monitoring')
 param location string = resourceGroup().location
 
+@description('Region for Cosmos DB - can differ when a region is out of Cosmos capacity')
+param cosmosLocation string = location
+
 @description('Short prefix used in resource names')
 @maxLength(8)
 param prefix string = 'cdl'
@@ -86,13 +89,13 @@ var storageConnection = 'DefaultEndpointsProtocol=https;AccountName=${storage.na
 // ----------------------------------------------------------------------------- Cosmos DB (serverless, NoSQL API)
 resource cosmos 'Microsoft.DocumentDB/databaseAccounts@2024-05-15' = {
   name: 'cosmos-${baseName}-${suffix}'
-  location: location
+  location: cosmosLocation
   tags: tags
   kind: 'GlobalDocumentDB'
   properties: {
     databaseAccountOfferType: 'Standard'
     consistencyPolicy: { defaultConsistencyLevel: 'Session' }
-    locations: [{ locationName: location, failoverPriority: 0, isZoneRedundant: false }]
+    locations: [{ locationName: cosmosLocation, failoverPriority: 0, isZoneRedundant: false }]
     capabilities: [{ name: 'EnableServerless' }]
     minimalTlsVersion: 'Tls12'
     disableLocalAuth: false // keys kept only for the seed script; the apps use managed identity (RBAC)
