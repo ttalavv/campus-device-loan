@@ -57,14 +57,14 @@ jobs:
           VITE_LOANS_URL: ${{ vars.LOANS_URL }}
           VITE_APP_ENV: ${{ inputs.environment }}
 
-      - name: Deploy frontend (Static Web App)
-        uses: Azure/static-web-apps-deploy@v1
-        with:
-          azure_static_web_apps_api_token: ${{ secrets.SWA_DEPLOYMENT_TOKEN }}
-          action: upload
-          app_location: frontend/dist
-          skip_app_build: true
-          skip_api_build: true
+      - name: Deploy frontend (Azure Storage static website)
+        run: |
+          az storage blob upload-batch \
+            --account-name "${{ vars.WEB_STORAGE_ACCOUNT }}" \
+            --account-key "$WEB_STORAGE_KEY" \
+            --destination '$web' --source frontend/dist --overwrite --only-show-errors
+        env:
+          WEB_STORAGE_KEY: ${{ secrets.WEB_STORAGE_KEY }}
 
       - name: Smoke tests against ${{ inputs.environment }}
         run: node scripts/smoke-test.mjs
