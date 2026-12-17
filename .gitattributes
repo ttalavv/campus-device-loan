@@ -1,0 +1,2 @@
+# Shell scripts must keep Linux line endings (they run in Azure Cloud Shell / GitHub runners)
+*.sh text eol=lf
