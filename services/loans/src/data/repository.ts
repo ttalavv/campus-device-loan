@@ -22,7 +22,14 @@ export interface SubscriptionRepository {
   markNotified(sub: Subscription, at: string): Promise<void>;
 }
 
+export type NotificationRecord = NotificationMessage & {
+  sentAt: string | null;
+  channel: string;
+  status?: "sent" | "skipped_no_recipient";
+  providerMessageId?: string;
+};
+
 export interface NotificationStore {
-  /** Record of every (mock) email sent - evidence for the demo. */
-  save(message: NotificationMessage & { sentAt: string; channel: string }): Promise<void>;
+  /** Record of every email sent (or skipped) - evidence for the demo. */
+  save(message: NotificationRecord): Promise<void>;
 }

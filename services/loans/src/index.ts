@@ -11,7 +11,7 @@ import {
 import { LoansService } from "./domain/loansService.js";
 import type { NotificationMessage } from "./domain/types.js";
 import { createLoansHandlers, createNotificationJob } from "./handlers.js";
-import { MockEmailSender } from "./notifications/emailSender.js";
+import { emailSenderFromEnv } from "./notifications/emailSender.js";
 import { NOTIFICATIONS_QUEUE, StorageNotificationQueue } from "./notifications/queue.js";
 
 /** Azure Functions (v4) entry point for the Loans service. Config via env vars only. */
@@ -45,8 +45,9 @@ http("listMySubscriptions", "subscriptions/me", ["GET"], h.mySubscriptions);
 http("health", "health", ["GET"], h.health);
 http("ready", "ready", ["GET"], h.ready);
 
-// Asynchronous notification job (email provider is mocked - see Development Plan).
-const emailSender = new MockEmailSender(notificationStore);
+// Asynchronous notification job. The email provider is chosen per environment
+// by EMAIL_PROVIDER (acs | smtp | mock) - real emails in Azure, mock locally.
+const emailSender = emailSenderFromEnv(notificationStore);
 
 app.storageQueue("sendNotification", {
   queueName: NOTIFICATIONS_QUEUE,

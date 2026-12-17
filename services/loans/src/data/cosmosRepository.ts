@@ -1,7 +1,7 @@
 import { CosmosClient, type Container, type Database, type PatchOperation } from "@azure/cosmos";
 import { DefaultAzureCredential } from "@azure/identity";
-import type { Loan, LoanStatus, NotificationMessage, Subscription } from "../domain/types.js";
-import type { LoansRepository, NotificationStore, SubscriptionRepository } from "./repository.js";
+import type { Loan, LoanStatus, Subscription } from "../domain/types.js";
+import type { LoansRepository, NotificationRecord, NotificationStore, SubscriptionRepository } from "./repository.js";
 
 /**
  * Cosmos DB implementations for the Loans service (database "loans").
@@ -116,7 +116,7 @@ export class CosmosSubscriptionRepository implements SubscriptionRepository {
 
 export class CosmosNotificationStore implements NotificationStore {
   constructor(private readonly c: Container) {}
-  async save(message: NotificationMessage & { sentAt: string; channel: string }) {
+  async save(message: NotificationRecord) {
     await this.c.items.upsert(message);
   }
 }

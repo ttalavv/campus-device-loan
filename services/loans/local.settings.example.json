@@ -11,7 +11,12 @@
     "AUTH0_DOMAIN": "<your-tenant>.eu.auth0.com",
     "AUTH0_AUDIENCE": "https://cdl-api",
     "AUTH0_M2M_CLIENT_ID": "<loans-service M2M client id>",
-    "AUTH0_M2M_CLIENT_SECRET": "<loans-service M2M client secret>"
+    "AUTH0_M2M_CLIENT_SECRET": "<loans-service M2M client secret>",
+    "EMAIL_PROVIDER": "mock",
+    "ACS_CONNECTION_STRING": "<only when EMAIL_PROVIDER=acs>",
+    "EMAIL_SENDER_ADDRESS": "<DoNotReply@xxxx.azurecomm.net, or your Gmail address for smtp>",
+    "SMTP_USER": "<only when EMAIL_PROVIDER=smtp, e.g. you@gmail.com>",
+    "SMTP_PASSWORD": "<Gmail app password - never commit>"
   },
   "Host": {
     "LocalHttpPort": 7072,

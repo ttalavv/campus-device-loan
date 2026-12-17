@@ -25,6 +25,8 @@ SPA_CLIENT_ID="${AUTH0_SPA_CLIENT_ID:-itRCBS1silxRLT6J9QgEES6zyspI9F5M}"
 : "${AUTH0_M2M_CLIENT_SECRET:?export AUTH0_M2M_CLIENT_SECRET first}"
 
 echo "==> [1/4] Bicep deployment of $ENV into $RG ($LOCATION)"
+# Azure Communication Services (real notification emails) needs its provider registered once
+az provider register --namespace Microsoft.Communication --wait -o none
 az group create -n "$RG" -l "$LOCATION" -o none
 az deployment group create -g "$RG" -n "cdl-$ENV" -p "infra/env/$ENV.bicepparam" -o none
 out() { az deployment group show -g "$RG" -n "cdl-$ENV" --query "properties.outputs.$1.value" -o tsv; }
@@ -32,6 +34,7 @@ CAT_APP=$(out catalogueAppName); LOANS_APP=$(out loansAppName)
 CAT_URL=$(out catalogueUrl); LOANS_URL=$(out loansUrl)
 WEB_URL=$(out frontendUrl); WEB_ACCOUNT=$(out webStorageAccountName)
 COSMOS=$(out cosmosAccountName); COSMOS_ENDPOINT=$(out cosmosEndpoint)
+echo "    notification emails are sent from: $(out emailSenderAddress)"
 
 echo "==> [2/4] Enable static website on $WEB_ACCOUNT"
 WEB_KEY=$(az storage account keys list -g "$RG" -n "$WEB_ACCOUNT" --query "[0].value" -o tsv)

@@ -1,5 +1,5 @@
-import type { Loan, LoanStatus, NotificationMessage, Subscription } from "../domain/types.js";
-import type { LoansRepository, NotificationStore, SubscriptionRepository } from "./repository.js";
+import type { Loan, LoanStatus, Subscription } from "../domain/types.js";
+import type { LoansRepository, NotificationRecord, NotificationStore, SubscriptionRepository } from "./repository.js";
 
 const tick = () => new Promise((r) => setImmediate(r));
 
@@ -67,8 +67,8 @@ export class InMemorySubscriptionRepository implements SubscriptionRepository {
 }
 
 export class InMemoryNotificationStore implements NotificationStore {
-  readonly sent: Array<NotificationMessage & { sentAt: string; channel: string }> = [];
-  async save(message: NotificationMessage & { sentAt: string; channel: string }) {
+  readonly sent: NotificationRecord[] = [];
+  async save(message: NotificationRecord) {
     await tick();
     this.sent.push(message);
   }

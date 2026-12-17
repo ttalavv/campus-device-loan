@@ -40,6 +40,13 @@ param alertEmail string
 @description('Maximum number of instances per Function App (cost guard-rail for consumption scale-out)')
 param maxScaleOutInstances int = 10
 
+@description('Email provider for notifications: acs = real emails through Azure Communication Services (provisioned here), mock = no delivery')
+@allowed(['acs', 'mock'])
+param emailProvider string = 'acs'
+
+@description('Data location for Azure Communication Services (must be the same for the email service and the communication service)')
+param emailDataLocation string = 'Europe'
+
 var suffix = uniqueString(resourceGroup().id)
 var baseName = '${prefix}-${environmentName}'
 var tags = {
@@ -217,6 +224,50 @@ resource catalogueApp 'Microsoft.Web/sites@2023-12-01' = {
   }
 }
 
+// ----------------------------------------------------------------------------- Email (Azure Communication Services)
+// Real email delivery for collection / return confirmations and waitlist
+// notifications. An Azure-managed domain gives a ready sender address
+// (DoNotReply@<guid>.azurecomm.net) without owning or verifying a domain.
+var useAcs = emailProvider == 'acs'
+
+resource emailService 'Microsoft.Communication/emailServices@2023-04-01' = if (useAcs) {
+  name: 'email-${baseName}-${suffix}'
+  location: 'global'
+  tags: tags
+  properties: { dataLocation: emailDataLocation }
+}
+
+resource emailDomain 'Microsoft.Communication/emailServices/domains@2023-04-01' = if (useAcs) {
+  parent: emailService
+  name: 'AzureManagedDomain'
+  location: 'global'
+  tags: tags
+  properties: {
+    domainManagement: 'AzureManaged'
+    userEngagementTracking: 'Disabled'
+  }
+}
+
+resource communication 'Microsoft.Communication/communicationServices@2023-04-01' = if (useAcs) {
+  name: 'acs-${baseName}-${suffix}'
+  location: 'global'
+  tags: tags
+  properties: {
+    dataLocation: emailDataLocation
+    linkedDomains: [emailDomain.id]
+  }
+}
+
+var emailSettings = useAcs
+  ? [
+      { name: 'EMAIL_PROVIDER', value: 'acs' }
+      { name: 'ACS_CONNECTION_STRING', value: communication!.listKeys().primaryConnectionString }
+      { name: 'EMAIL_SENDER_ADDRESS', value: 'DoNotReply@${emailDomain!.properties.mailFromSenderDomain}' }
+    ]
+  : [
+      { name: 'EMAIL_PROVIDER', value: 'mock' }
+    ]
+
 resource loansApp 'Microsoft.Web/sites@2023-12-01' = {
   name: 'func-${baseName}-loans-${suffix}'
   location: location
@@ -234,7 +285,7 @@ resource loansApp 'Microsoft.Web/sites@2023-12-01' = {
         { name: 'AUTH0_M2M_CLIENT_ID', value: auth0M2mClientId }
         { name: 'AUTH0_M2M_CLIENT_SECRET', value: auth0M2mClientSecret }
         { name: 'NOTIFICATIONS_QUEUE', value: 'notifications' }
-      ])
+      ], emailSettings)
     })
   }
 }
@@ -385,3 +436,4 @@ output webStorageAccountName string = webStorage.name
 output cosmosEndpoint string = cosmos.properties.documentEndpoint
 output cosmosAccountName string = cosmos.name
 output appInsightsName string = appInsights.name
+output emailSenderAddress string = useAcs ? 'DoNotReply@${emailDomain!.properties.mailFromSenderDomain}' : 'mock'
